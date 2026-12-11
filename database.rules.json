@@ -1,0 +1,58 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "participants": {
+      ".read": "auth != null",
+      ".write": "auth.token.email === 'admin@the-modscars.app'"
+    },
+    "show": {
+      ".read": "auth != null",
+      ".write": "auth.token.email === 'admin@the-modscars.app'"
+    },
+    "editions": {
+      ".read": "auth != null",
+      ".write": "auth.token.email === 'admin@the-modscars.app'",
+      "$ed": {
+        "secondChoice": {
+          ".write": "auth != null && !data.exists() && root.child('show/editionId').val() === $ed && root.child('show/index').val() >= 0",
+          ".validate": "newData.child('prize').isString() && newData.child('prize').val().matches(/^(break|snack|dose|silencio)$/)"
+        },
+        "thirdPrize": {
+          ".write": "auth != null && !data.exists() && root.child('show/editionId').val() === $ed && root.child('show/index').val() >= 0",
+          ".validate": "newData.child('prize').isString() && newData.child('prize').val().matches(/^(break|snack|dose|silencio)$/) && newData.child('prize').val() !== data.parent().child('secondChoice/prize').val()"
+        },
+        "firstPrize": {
+          ".write": "auth != null && !data.exists() && root.child('show/editionId').val() === $ed && root.child('show/index').val() >= 0",
+          ".validate": "newData.child('prize').isString() && newData.child('prize').val().matches(/^(pizza|cash|cine|cachibache|cafe|lunchbreak)$/)"
+        }
+      }
+    },
+    "presence": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "!newData.exists() || newData.child('as').isString()"
+      }
+    },
+    "reactions": {
+      ".read": "auth != null",
+      ".write": "auth.token.email === 'admin@the-modscars.app'",
+      ".indexOn": ["at"],
+      "$id": {
+        ".write": "auth != null && !data.exists()",
+        ".validate": "newData.child('e').isString() && newData.child('e').val().length < 16 && newData.child('at').isNumber()"
+      }
+    },
+    "votes": {
+      ".read": "auth != null",
+      ".write": "auth.token.email === 'admin@the-modscars.app'",
+      "$ed": {
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid && root.child('show/editionId').val() === $ed && root.child('show/index').val() <= 1",
+          ".validate": "newData.isString() && root.child('participants').child(newData.val()).exists()"
+        }
+      }
+    }
+  }
+}
