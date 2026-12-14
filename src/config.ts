@@ -6,13 +6,7 @@
 //  Si apiKey se deja vacío, la app corre en MODO LOCAL (sólo sincroniza
 //  pestañas del mismo navegador; útil para ensayar).
 // ─────────────────────────────────────────────────────────────
-// Import the functions you need from the SDKs you need
-import { initializeApp } from "firebase/app";
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
-
-// Your web app's Firebase configuration
-const firebaseConfig = {
+export const firebaseConfig = {
   apiKey: "AIzaSyAWZ8EyQR68gcFvFL4OnuR3AIjvPmVuPOM",
   authDomain: "the-modscars.firebaseapp.com",
   databaseURL: "https://the-modscars-default-rtdb.firebaseio.com",
@@ -21,9 +15,6 @@ const firebaseConfig = {
   messagingSenderId: "123206883619",
   appId: "1:123206883619:web:a0a6aa02bef38b71551496"
 };
-
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
 
 /** Cuenta de admin en Firebase Auth. En la pantalla sólo se pide la contraseña.
  *  Debe coincidir con el correo de database.rules.json. */
