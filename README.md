@@ -4,6 +4,16 @@ La premiación quincenal de los moderadores: una ceremonia **en vivo** con revel
 
 Todos entran desde su PC, dicen quién son (o entran como invitados) y ven exactamente lo mismo al mismo tiempo. El admin captura los resultados y dirige el show desde la **cabina**.
 
+> **¿Primera vez aquí?** Sigue [`docs/PENDIENTES.md`](docs/PENDIENTES.md): activar Pages y conectar Firebase, todo desde el navegador.
+> El plan de diseño está en [`docs/PLAN.md`](docs/PLAN.md).
+
+| | | |
+|---|---|---|
+| ![Entrada](docs/capturas/01-entrada.jpg) | ![Desempate](docs/capturas/05-desempate.jpg) | ![1er lugar](docs/capturas/08-primer-lugar.jpg) |
+| ![Ruleta](docs/capturas/07-ruleta.jpg) | ![Créditos](docs/capturas/11-creditos.jpg) | ![Cabina](docs/capturas/12-cabina-show.jpg) |
+
+Más en [`docs/capturas/`](docs/capturas/).
+
 ## Cómo se usa
 
 | Página | URL |
@@ -48,6 +58,8 @@ npm run dev      # http://localhost:5173
 npm test         # pruebas de la lógica de empates y premios
 npm run build
 ```
+
+Ensayo automático (cabina + 2 espectadores, guarda capturas): ver instrucciones al inicio de [`scripts/e2e.cjs`](scripts/e2e.cjs).
 
 Si `apiKey` en `src/config.ts` está vacío, la app corre en **MODO LOCAL**: sin Firebase, sincroniza pestañas del mismo navegador (contraseña de admin: `modscars`). Sirve para ensayar abriendo `#/admin` en una pestaña y el escenario en otras.
 

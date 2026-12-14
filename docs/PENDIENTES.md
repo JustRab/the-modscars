@@ -1,0 +1,71 @@
+# ✅ Pendientes para poner The Modscars en línea
+
+Todo esto se puede hacer **desde el navegador**, sin instalar nada ni usar Claude.
+
+## Estado actual
+- ✅ App completa: escenario en vivo, ceremonia animada, cabina de admin, salón de la fama.
+- ✅ Probada con 3 pestañas a la vez (admin + participante + invitado), con empate en 1er lugar. Ver [capturas](capturas/).
+- ✅ 8 pruebas automáticas de la lógica (empates, premios, probabilidades).
+- ⚠️ **Audio sin escuchar**: corre sin errores, pero nadie lo ha oído. Revísalo en el primer ensayo.
+- ⏳ Falta: activar GitHub Pages y conectar Firebase (abajo).
+
+---
+
+## Paso 1 · Activar GitHub Pages (2 min)
+1. En este repo: **Settings → Pages**.
+2. En **Build and deployment → Source** elige **GitHub Actions**.
+3. Ve a la pestaña **Actions → "Publicar en GitHub Pages" → Run workflow** (el primer intento pudo fallar porque Pages aún no estaba activo; es normal).
+4. Cuando termine (≈1 min, palomita verde), la página queda en **https://justrab.github.io/the-modscars/**.
+
+> Sin Firebase, la página publicada funciona en **modo local**: cada PC va por su cuenta y **no se sincroniza**. Sirve para ver cómo se ve, pero el evento en vivo necesita el Paso 2.
+
+## Paso 2 · Firebase (≈10 min, gratis)
+1. Entra a <https://console.firebase.google.com> con tu cuenta de Google → **Agregar proyecto** → nombre `the-modscars` → puedes desactivar Google Analytics.
+2. Menú izquierdo **Compilación → Realtime Database → Crear base de datos** → cualquier ubicación → **Comenzar en modo bloqueado**.
+3. Pestaña **Reglas** → borra todo → pega el contenido de [`database.rules.json`](../database.rules.json) → **Publicar**.
+4. **Compilación → Authentication → Comenzar** → pestaña **Método de acceso**, habilita:
+   - **Anónimo**
+   - **Correo electrónico/contraseña**
+5. Pestaña **Usuarios → Agregar usuario**:
+   - Correo: `admin@the-modscars.app` (exactamente así; no necesita existir)
+   - Contraseña: la que quieras para la cabina. **No la compartas ni la pongas en el código.**
+   - Hazlo de inmediato: las reglas confían en ese correo.
+6. Pestaña **Configuración → Dominios autorizados → Agregar dominio** → `justrab.github.io`.
+7. ⚙️ **Configuración del proyecto → General → Tus apps → ícono `</>`** → apodo `web` → **NO** marques Hosting → **Registrar app**. Copia los valores de `firebaseConfig`.
+
+## Paso 3 · Pegar la configuración (desde GitHub, en el navegador)
+1. En este repo abre [`src/config.ts`](../src/config.ts) → ícono del lápiz ✏️ (Edit).
+2. Llena los valores que copiaste, por ejemplo:
+   ```ts
+   export const firebaseConfig = {
+     apiKey: 'AIza...',
+     authDomain: 'the-modscars.firebaseapp.com',
+     databaseURL: 'https://the-modscars-default-rtdb.firebaseio.com',
+     projectId: 'the-modscars',
+     storageBucket: 'the-modscars.appspot.com',
+     messagingSenderId: '1234567890',
+     appId: '1:1234567890:web:abc123',
+   };
+   ```
+   ⚠️ Asegúrate de que **`databaseURL`** esté. A veces Firebase no lo incluye en el bloque: cópialo de la parte de arriba de la página de Realtime Database.
+3. **Commit changes** directo a `main`. GitHub publica solo en ≈1 min (pestaña Actions).
+
+Estos valores **no son secretos**: la seguridad está en las reglas y en la contraseña del admin.
+
+## Paso 4 · Ensayo general (con 2 PCs o PC + celular)
+1. PC 1: `https://justrab.github.io/the-modscars/#/admin` → contraseña del Paso 2.5. La primera vez carga sola los 10 participantes.
+2. PC 2 / celular: `https://justrab.github.io/the-modscars/` → elige un nombre.
+3. En la cabina: **Edición → + Nueva edición** → pon lugares (mismo número = empate) → **📡 Abrir pre-show** → **▶ Iniciar ceremonia**.
+4. Revisa: que se vea igual en ambas, que **suene** (sube el volumen) y que el 2do lugar pueda elegir desde su PC.
+5. Al terminar, en **Historial** puedes eliminar la edición de prueba para que no cuente en el medallero.
+
+## Atajos de la cabina
+| Tecla | Acción |
+|---|---|
+| Espacio | Pausar / reanudar |
+| → / ← | Siguiente / anterior escena |
+| C | Mostrar / ocultar cabina |
+
+## Ideas para después (no hechas)
+- Reemplazar sonidos sintetizados por MP3 propios → [`public/audio/README.md`](../public/audio/README.md).
+- Efectos de entrada personalizados para participantes nuevos (hoy usan uno genérico, configurable en la pestaña Participantes).
