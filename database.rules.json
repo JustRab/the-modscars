@@ -16,15 +16,15 @@
       "$ed": {
         "secondChoice": {
           ".write": "auth != null && !data.exists() && root.child('show/editionId').val() === $ed && root.child('show/index').val() >= 0",
-          ".validate": "newData.child('prize').isString() && newData.child('prize').val().matches(/^(break|snack|dose|silencio)$/)"
+          ".validate": "newData.child('prize').isString() && newData.child('prize').val().matches(/^[a-z0-9_-]{1,24}$/) && root.child('editions').child($ed).child('prizes/second').child(newData.child('prize').val()).exists()"
         },
         "thirdPrize": {
           ".write": "auth != null && !data.exists() && root.child('show/editionId').val() === $ed && root.child('show/index').val() >= 0",
-          ".validate": "newData.child('prize').isString() && newData.child('prize').val().matches(/^(break|snack|dose|silencio)$/) && newData.child('prize').val() !== data.parent().child('secondChoice/prize').val()"
+          ".validate": "newData.child('prize').isString() && newData.child('prize').val().matches(/^[a-z0-9_-]{1,24}$/) && root.child('editions').child($ed).child('prizes/second').child(newData.child('prize').val()).exists() && newData.child('prize').val() !== data.parent().child('secondChoice/prize').val()"
         },
         "firstPrize": {
           ".write": "auth != null && !data.exists() && root.child('show/editionId').val() === $ed && root.child('show/index').val() >= 0",
-          ".validate": "newData.child('prize').isString() && newData.child('prize').val().matches(/^(pizza|cash|cine|cachibache|cafe|lunchbreak)$/)"
+          ".validate": "newData.child('prize').isString() && newData.child('prize').val().matches(/^[a-z0-9_-]{1,24}$/) && root.child('editions').child($ed).child('prizes/first').child(newData.child('prize').val()).exists()"
         }
       }
     },
@@ -85,6 +85,31 @@
         },
         "$other": {
           ".validate": false
+        }
+      }
+    },
+    "prizes": {
+      ".read": "auth != null",
+      ".write": "auth.token.email === 'admin@the-modscars.app'",
+      "$list": {
+        ".validate": "$list === 'first' || $list === 'second'",
+        "$id": {
+          ".validate": "$id.matches(/^[a-z0-9_-]{1,24}$/) && newData.hasChildren(['label', 'short', 'emoji', 'order'])",
+          "label": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80"
+          },
+          "short": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20"
+          },
+          "emoji": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 32"
+          },
+          "order": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
         }
       }
     }

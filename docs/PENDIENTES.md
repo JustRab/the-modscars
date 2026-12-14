@@ -7,8 +7,8 @@ Todo esto se puede hacer **desde el navegador**, sin instalar nada ni usar Claud
 - ✅ Pages y Firebase conectados; primer ensayo hecho.
 - ✅ 11 pruebas automáticas de la lógica (empates, premios, probabilidades, texto del chat).
 
-## ⚠️ Después de la actualización del chat: vuelve a publicar las reglas
-El chat necesita reglas nuevas en Firebase. **Sin este paso el chat no deja enviar mensajes** (lo demás sigue funcionando).
+## ⚠️ Después de las actualizaciones del chat y los premios: vuelve a publicar las reglas
+El chat y los premios editables necesitan las reglas nuevas en Firebase. **Sin este paso, el chat no deja enviar mensajes, la pestaña Premios no guarda y nadie puede elegir ni girar premios.**
 1. [console.firebase.google.com](https://console.firebase.google.com) → proyecto **the-modscars** → **Realtime Database** → pestaña **Reglas**.
 2. Borra todo y pega el contenido actual de [`database.rules.json`](../database.rules.json) → **Publicar**.
 
@@ -64,6 +64,7 @@ Estos valores **no son secretos**: la seguridad está en las reglas y en la cont
    - El drop de la canción debe caer justo cuando aparece cada nombre (3ro, 2do y 1ro) y cuando sale el logo en la apertura.
    - Prueba pausar con **Espacio** durante una revelación: la canción se calla y al reanudar vuelve sincronizada.
    - Las luces del fondo, los focos de la ruleta y el logo laten **al beat** de la canción; las tarjetas de nominados entran cada 2 compases.
+   - **Premios**: en la cabina, pestaña **Premios**, cambia o agrega uno y revisa que salga en la ruleta y en la elección del 2do.
    - **Chat** (💬 abajo a la derecha): escribe desde las 2 PCs; con el panel cerrado los mensajes nuevos asoman unos segundos. En la cabina cada mensaje tiene ✕ para borrarlo y está **Vaciar** para limpiar todo.
 5. Al terminar, en **Historial** puedes eliminar la edición de prueba para que no cuente en el medallero.
 

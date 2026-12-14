@@ -2,8 +2,8 @@ import { backend, newId } from './backend';
 import { isLocalMode, LOCAL_ADMIN_PASSWORD } from './config';
 import { audio } from './lib/audio';
 import { emojiHTML, esc, graphemes } from './lib/emoji';
-import { posShort, prizeById, SEED } from './logic';
-import { durationOf, sceneLabel } from './scenes';
+import { DEFAULT_PRIZES, defsOf, LABEL_MAX, posShort, PRIZE_LIMITS, prizeById, SEED, SHORT_MAX, type Prize, type PrizeList } from './logic';
+import { durationOf, sceneLabel, wheelSVG } from './scenes';
 import { gsap } from './scenes/common';
 import { elapsedOf, endShow, go, next, openPreshow, pause, prev, repeat, resume, setStageAdmin, startCeremony, startDirector } from './stage';
 import { store } from './store';
@@ -16,7 +16,7 @@ const FX_PRESETS: [string, string][] = [
   ['star', 'Estrella y rayos'], ['smoke', 'Humo y brasas'],
 ];
 
-let tab: 'show' | 'edition' | 'people' | 'history' = 'show';
+let tab: 'show' | 'edition' | 'people' | 'prizes' | 'history' = 'show';
 let workingId: string | null = null;
 let drawer: HTMLElement;
 
@@ -50,7 +50,7 @@ function enter() {
   backend.setPresence({ as: 'admin', at: backend.now() });
   setStageAdmin(true);
   startDirector();
-  // primera vez: cargar participantes iniciales
+  // primera vez: cargar participantes y premios iniciales
   const seedOnce = store.sub(() => {
     if (!store.ready.participants) return;
     seedOnce();
@@ -59,6 +59,11 @@ function enter() {
       SEED.forEach((p) => { upd[newId()] = p; });
       backend.update('participants', upd);
     }
+  });
+  const seedPrizes = store.sub(() => {
+    if (!store.ready.prizes) return;
+    seedPrizes();
+    if (!store.prizes) backend.set('prizes', { first: defsOf(DEFAULT_PRIZES.first), second: defsOf(DEFAULT_PRIZES.second) });
   });
   store.emit();
 
@@ -94,9 +99,9 @@ function render() {
     <div class="adm-head"><b>CABINA</b>${isLocalMode ? '<span class="tag">MODO LOCAL</span>' : ''}
       <button class="adm-x" data-act="logout" title="Cerrar sesión">⏏</button></div>
     <nav class="adm-tabs">
-      ${(['show', 'edition', 'people', 'history'] as const).map((t) => `<button data-tab="${t}" class="${tab === t ? 'on' : ''}">${{ show: 'Show', edition: 'Edición', people: 'Participantes', history: 'Historial' }[t]}</button>`).join('')}
+      ${(['show', 'edition', 'people', 'prizes', 'history'] as const).map((t) => `<button data-tab="${t}" class="${tab === t ? 'on' : ''}">${{ show: 'Show', edition: 'Edición', people: 'Participantes', prizes: 'Premios', history: 'Historial' }[t]}</button>`).join('')}
     </nav>
-    <div class="adm-body">${tab === 'show' ? showTab() : tab === 'edition' ? editionTab() : tab === 'people' ? peopleTab() : historyTab()}</div>`;
+    <div class="adm-body">${tab === 'show' ? showTab() : tab === 'edition' ? editionTab() : tab === 'people' ? peopleTab() : tab === 'prizes' ? prizesTab() : historyTab()}</div>`;
   if (html === lastHTML) return;
   lastHTML = html;
   drawer.innerHTML = html;
@@ -131,9 +136,9 @@ function showTab() {
     </ol>
     <div class="adm-pod">
       ${([1, 2, 3] as const).filter((p) => pod[p]).map((p) => `<div>${posShort(p)} ${emojiHTML(pod[p]!.emojis)} ${esc(pod[p]!.name)}</div>`).join('')}
-      ${ed.secondChoice ? `<div>🎁 2do eligió: ${esc(prizeById(ed.secondChoice.prize)?.short ?? '')}${ed.secondChoice.by === 'admin' ? ' (admin)' : ''}</div>` : ''}
-      ${ed.thirdPrize ? `<div>🎰 3ro: ${esc(prizeById(ed.thirdPrize.prize)?.short ?? '')}</div>` : ''}
-      ${ed.firstPrize ? `<div>🎰 1ro: ${esc(prizeById(ed.firstPrize.prize)?.short ?? '')}</div>` : ''}
+      ${ed.secondChoice ? `<div>🎁 2do eligió: ${esc(prizeById(ed.secondChoice.prize, ed)?.short ?? '')}${ed.secondChoice.by === 'admin' ? ' (admin)' : ''}</div>` : ''}
+      ${ed.thirdPrize ? `<div>🎰 3ro: ${esc(prizeById(ed.thirdPrize.prize, ed)?.short ?? '')}</div>` : ''}
+      ${ed.firstPrize ? `<div>🎰 1ro: ${esc(prizeById(ed.firstPrize.prize, ed)?.short ?? '')}</div>` : ''}
     </div>
     <p class="muted">En las escenas interactivas puedes elegir o girar por el ganador desde el escenario.</p>`}
     <button class="danger" data-act="end">Terminar transmisión</button>`;
@@ -229,6 +234,47 @@ function peopleTab() {
     <p class="muted">Los desactivados no aparecen como nominados ni en la entrada. El historial conserva a quien elimines.</p>`;
 }
 
+// ─── Pestaña Premios ───
+const prizeLists = () => store.prizes ?? DEFAULT_PRIZES;
+function prizeSection(list: PrizeList, title: string, sub: string) {
+  const items = prizeLists()[list];
+  const [min, max] = PRIZE_LIMITS[list];
+  return `<section class="prz" data-list="${list}">
+    <div class="prz-h"><b>${title}</b><span class="muted">${sub}</span></div>
+    <div class="prz-top">
+      <div class="prz-wheel">${wheelSVG(items)}</div>
+      <div class="muted">${items.length} premios · cada uno con 1/${items.length} de probabilidad${list === 'second' ? `.<br>El 3ro gira con ${items.length - 1} (todos menos el que eligió el 2do).` : '.'}</div>
+    </div>
+    ${items.map((p, i) => `<div class="prize-row" data-prid="${p.id}">
+      <input value="${esc(p.emoji)}" data-zf="emoji" class="emo-in" aria-label="Emoji" title="Emoji">
+      <div class="pz-fields">
+        <input value="${esc(p.label)}" data-zf="label" maxlength="${LABEL_MAX}" placeholder="Nombre del premio" aria-label="Nombre del premio">
+        <input value="${esc(p.short)}" data-zf="short" maxlength="${SHORT_MAX}" placeholder="Texto corto (ruleta)" aria-label="Texto corto para la ruleta" title="Texto que sale en la ruleta (máx. ${SHORT_MAX})">
+      </div>
+      <div class="pp-btns">
+        <button data-zact="up" ${i === 0 ? 'disabled' : ''} title="Subir">↑</button>
+        <button data-zact="down" ${i === items.length - 1 ? 'disabled' : ''} title="Bajar">↓</button>
+        <button data-zact="del" class="danger" ${items.length <= min ? `disabled title="Mínimo ${min} premios"` : 'title="Eliminar"'}>✕</button>
+      </div>
+    </div>`).join('')}
+    ${items.length < max ? `<form class="add-prize" data-list="${list}">
+      <input name="emoji" placeholder="🎁" required class="emo-in" aria-label="Emoji">
+      <input name="label" placeholder="Nuevo premio" required maxlength="${LABEL_MAX}" aria-label="Nombre del premio">
+      <input name="short" placeholder="Corto (ruleta)" maxlength="${SHORT_MAX}" aria-label="Texto corto para la ruleta">
+      <button class="go">+ Agregar</button>
+    </form>` : `<p class="muted">Máximo ${max} premios para que la ruleta se lea bien.</p>`}
+  </section>`;
+}
+function prizesTab() {
+  const live = store.show?.editionId && store.show.index >= 0;
+  return `
+    ${live ? '<p class="prz-warn">Hay una ceremonia en curso: usa los premios con los que arrancó. Lo que cambies aquí aplica a partir de la próxima vez que presiones <b>Iniciar ceremonia</b>.</p>' : ''}
+    ${prizeSection('first', '🎰 Ruleta del 1er lugar', 'además de los 15 min de break y el trofeo, que siempre se llevan')}
+    ${prizeSection('second', '🎁 Premios del 2do lugar', 'el 2do elige uno; el 3ro gira la ruleta con los demás')}
+    <button class="ghost" data-act="prizes-reset">↺ Restaurar premios originales</button>
+    <p class="muted">Los cambios se guardan solos. El historial conserva los premios que ya se entregaron aunque los edites o borres.</p>`;
+}
+
 // ─── Pestaña Historial ───
 function historyTab() {
   const eds = [...store.editions].reverse();
@@ -297,6 +343,46 @@ function bind() {
     (document.activeElement as HTMLElement)?.blur();
   };
 
+  drawer.querySelectorAll<HTMLElement>('.prz').forEach((sec) => {
+    const list = sec.dataset.list as PrizeList;
+    const save = (items: Prize[]) => backend.set(`prizes/${list}`, defsOf(items));
+    sec.querySelectorAll<HTMLElement>('[data-prid]').forEach((row) => {
+      const id = row.dataset.prid!;
+      row.querySelectorAll<HTMLInputElement>('[data-zf]').forEach((inp) => inp.onchange = () => {
+        const f = inp.dataset.zf as 'emoji' | 'label' | 'short';
+        const v = inp.value.replace(/\s+/g, ' ').trim();
+        if (!v || (f === 'emoji' && !graphemes(v).length)) { inp.value = prizeLists()[list].find((p) => p.id === id)?.[f] ?? ''; return; }
+        inp.blur();
+        backend.set(`prizes/${list}/${id}/${f}`, f === 'short' ? v.slice(0, SHORT_MAX) : f === 'label' ? v.slice(0, LABEL_MAX) : v);
+      });
+      row.querySelectorAll<HTMLButtonElement>('[data-zact]').forEach((b) => b.onclick = () => {
+        const items = [...prizeLists()[list]], i = items.findIndex((p) => p.id === id);
+        if (i < 0) return;
+        if (b.dataset.zact === 'del') {
+          if (items.length <= PRIZE_LIMITS[list][0] || !confirm(`¿Eliminar "${items[i].label}"?`)) return;
+          items.splice(i, 1);
+        } else {
+          const j = b.dataset.zact === 'up' ? i - 1 : i + 1;
+          if (!items[j]) return;
+          [items[i], items[j]] = [items[j], items[i]];
+        }
+        save(items);
+      });
+    });
+    const add = sec.querySelector<HTMLFormElement>('.add-prize');
+    if (add) add.onsubmit = (e) => {
+      e.preventDefault();
+      const fd = new FormData(add);
+      const emoji = String(fd.get('emoji')).trim(), label = String(fd.get('label')).replace(/\s+/g, ' ').trim();
+      const short = (String(fd.get('short')).replace(/\s+/g, ' ').trim() || label).slice(0, SHORT_MAX);
+      const items = prizeLists()[list];
+      if (!label || !graphemes(emoji).length || items.length >= PRIZE_LIMITS[list][1]) return;
+      save([...items, { id: newId(), label: label.slice(0, LABEL_MAX), short, emoji, fx: '' }]);
+      add.reset();
+      (document.activeElement as HTMLElement)?.blur();
+    };
+  });
+
   drawer.querySelectorAll<HTMLElement>('[data-eid]').forEach((row) => {
     const id = row.dataset.eid!;
     row.querySelectorAll<HTMLButtonElement>('[data-hact]').forEach((b) => b.onclick = () => {
@@ -339,6 +425,9 @@ async function action(a: string) {
     case 'pause': pause(); break;
     case 'resume': resume(); break;
     case 'repeat': repeat(); break;
+    case 'prizes-reset':
+      if (confirm('¿Volver a los premios originales? Se pierden los cambios que hiciste.')) await backend.set('prizes', { first: defsOf(DEFAULT_PRIZES.first), second: defsOf(DEFAULT_PRIZES.second) });
+      break;
     case 'end': if (confirm('¿Terminar la transmisión? Todos volverán a la pantalla de espera.')) endShow(); break;
   }
   gsap.fromTo(drawer.querySelector('.adm-body'), { opacity: 0.6 }, { opacity: 1, duration: 0.3 });

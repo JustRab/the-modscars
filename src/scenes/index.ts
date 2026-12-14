@@ -3,7 +3,7 @@ import { audio } from '../lib/audio';
 import { emojiHTML, esc, graphemes, preloadEmojis } from '../lib/emoji';
 import { fx, personFx, prizeFx } from '../lib/particles';
 import { statueSVG } from '../lib/statue';
-import { FIRST_WHEEL, SECOND_POOL, medalTable, posLabel, posShort, prizeById, randInt, thirdPool, type Prize } from '../logic';
+import { medalTable, posLabel, posShort, prizeById, prizesOf, randInt, thirdPool, type Prize } from '../logic';
 import { store } from '../store';
 import type { Edition, PersonSnap, SceneSpec } from '../types';
 import {
@@ -365,7 +365,8 @@ function choiceScene(c: SceneCtx): Scene {
   const can = mine || c.isAdmin;
   const wrap = el(c.root, 'div', 'choice');
   const head = el(wrap, 'div', 'choice-head', `${nameHTML(p)}<span>elige su premio</span>`);
-  const grid = el(wrap, 'div', 'prize-grid', SECOND_POOL.map((x) => prizeCard(x)).join(''));
+  const pool = prizesOf(ed).second;
+  const grid = el(wrap, 'div', `prize-grid n${pool.length}`, pool.map((x) => prizeCard(x)).join(''));
   const cards = [...grid.children] as HTMLElement[];
   const note = el(wrap, 'div', 'choice-note', '');
   palette(s, 0, ...PAL.silver, 0.6);
@@ -390,7 +391,7 @@ function choiceScene(c: SceneCtx): Scene {
     return s;
   }
   // elegido
-  const choice = prizeById(ed.secondChoice?.prize);
+  const choice = prizeById(ed.secondChoice?.prize, ed);
   const chosen = cards.find((x) => x.dataset.id === choice?.id);
   lights(s, 0, { dim: 0, energy: 0.9, focus: 0.7 }, 0.4);
   s.tl.set(cards, { opacity: 1 }, 0);
@@ -408,16 +409,16 @@ function choiceScene(c: SceneCtx): Scene {
   sfx(s, 0.8, 'sting', { pitch: 4 });
   sfx(s, 1, 'applause', { dur: 3 });
   flash(s, 0.8, 0.6);
-  act(s, 0.9, () => choice && prizeFx(choice.fx));
+  act(s, 0.9, () => choice && prizeFx(choice));
   note.innerHTML = `${esc(p?.name ?? '')} se lleva: <b>${esc(choice?.label ?? '')}</b>`;
   show(s, 1.5, note);
   return s;
 }
 
 // ════════════════════════ RULETA ════════════════════════
-const WHEEL_COLORS = ['#ff2a6d', '#7b2ff7', '#05d9e8', '#ffb000', '#c6ff00', '#ff6a00'];
+const WHEEL_COLORS = ['#ff2a6d', '#7b2ff7', '#05d9e8', '#ffb000', '#c6ff00', '#ff6a00', '#00c48c', '#ff4fd8', '#3d7bff', '#ffd319'];
 
-function wheelSVG(items: Prize[]): string {
+export function wheelSVG(items: Prize[]): string {
   const n = items.length, R = 200, C = 220, seg = 360 / n;
   const pt = (deg: number, r: number) => { const a = ((deg - 90) * Math.PI) / 180; return [C + r * Math.cos(a), C + r * Math.sin(a)]; };
   let out = `<svg viewBox="0 0 440 440" class="wheel-svg"><defs>
@@ -444,7 +445,8 @@ function wheelScene(c: SceneCtx, spec: Extract<SceneSpec, { type: 'wheel' }>): S
   const s = newScene();
   const ed = c.ed!;
   const p = ed.podium?.[spec.pos];
-  const items = spec.pos === 1 ? FIRST_WHEEL : ed.podium?.[2] ? thirdPool(ed.secondChoice?.prize) : SECOND_POOL;
+  const L = prizesOf(ed);
+  const items = spec.pos === 1 ? L.first : ed.podium?.[2] ? thirdPool(L.second, ed.secondChoice?.prize) : L.second;
   const key = spec.pos === 1 ? 'firstPrize' : 'thirdPrize';
   const result = ed[key];
   const mine = !!p && c.me?.as === p.id;
@@ -488,7 +490,7 @@ function wheelScene(c: SceneCtx, spec: Extract<SceneSpec, { type: 'wheel' }>): S
 
   // ¡gira!
   mus(s, 0, 'tension');
-  const prize = prizeById(result?.prize);
+  const prize = prizeById(result?.prize, ed);
   const idx = Math.max(0, items.findIndex((x) => x.id === prize?.id));
   const seg = 360 / items.length;
   const jitter = (((result?.at ?? 0) % 1000) / 1000 - 0.5) * seg * 0.6;
@@ -514,7 +516,7 @@ function wheelScene(c: SceneCtx, spec: Extract<SceneSpec, { type: 'wheel' }>): S
   s.tl.to([odds, head.querySelector('span')], { opacity: 0, duration: 0.4 }, T + 0.3);
   const res = el(wrap, 'div', 'wheel-result', prize ? `<div class="pc-emo">${emojiHTML(prize.emoji)}</div><div class="wr-label">${esc(prize.label)}</div>` : '');
   s.tl.fromTo(res, { opacity: 0, scale: 3, filter: 'blur(20px)' }, { opacity: 1, scale: 1, filter: 'blur(0px)', duration: 0.7, ease: 'expo.out' }, T + 0.5);
-  act(s, T + 0.5, () => prize && prizeFx(prize.fx));
+  act(s, T + 0.5, () => prize && prizeFx(prize));
   return s;
 }
 
@@ -554,7 +556,7 @@ function creditsScene(c: SceneCtx): Scene {
   const s = newScene();
   const ed = c.ed!;
   const pod = ed.podium ?? {};
-  const first = prizeById(ed.firstPrize?.prize), second = prizeById(ed.secondChoice?.prize), third = prizeById(ed.thirdPrize?.prize);
+  const first = prizeById(ed.firstPrize?.prize, ed), second = prizeById(ed.secondChoice?.prize, ed), third = prizeById(ed.thirdPrize?.prize, ed);
   const wrap = el(c.root, 'div', 'credits');
   const roll = el(wrap, 'div', 'credits-roll');
   const medal = medalTable(store.editions.map((e) => (e.id === ed.id ? { ...e, status: 'done' as const } : e)), store.participants).filter((r) => r.gold + r.silver + r.bronze > 0).slice(0, 6);

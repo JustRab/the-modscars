@@ -1,6 +1,6 @@
 import { backend } from './backend';
 import { audio } from './lib/audio';
-import { buildShow, snap } from './logic';
+import { buildShow, defsOf, DEFAULT_PRIZES, snap } from './logic';
 import { buildScene, durationOf } from './scenes';
 import { gsap, type Scene, type Track } from './scenes/common';
 import { store } from './store';
@@ -196,8 +196,11 @@ export async function startCeremony() {
   const people = Object.fromEntries(store.participants.map((p) => [p.id, snap(p)]));
   const nominees = store.active().map(snap);
   const { podium, plan } = buildShow(ed.groups ?? [], people);
+  // los premios se congelan aquí: editarlos después no cambia esta ceremonia
+  const pz = store.prizes ?? DEFAULT_PRIZES;
   await backend.update(`editions/${ed.id}`, {
     nominees, podium, plan, status: 'live', secondChoice: null, thirdPrize: null, firstPrize: null,
+    prizes: { first: defsOf(pz.first), second: defsOf(pz.second) },
   });
   await backend.set('show', { editionId: ed.id, index: 0, step: 0, startedAt: backend.now() + 300, paused: false, pausedElapsed: 0, rev: (store.show?.rev ?? 0) + 1 });
 }

@@ -1,4 +1,5 @@
 import { backend } from './backend';
+import { listOf, type PrizeLists } from './logic';
 import type { Edition, Identity, Participant, Presence, ShowState } from './types';
 
 type Listener = () => void;
@@ -9,8 +10,10 @@ export const store = {
   show: null as ShowState | null,
   presence: [] as (Presence & { uid: string })[],
   votes: {} as Record<string, string>,
+  /** Premios vigentes (los que usará la próxima ceremonia); null = aún no se cargan en la base. */
+  prizes: null as PrizeLists | null,
   me: null as Identity | null,
-  ready: { participants: false, editions: false, show: false },
+  ready: { participants: false, editions: false, show: false, prizes: false },
   listeners: new Set<Listener>(),
 
   edition(id?: string | null): Edition | undefined {
@@ -33,6 +36,10 @@ export function connectStore() {
   backend.on('editions', (v) => {
     store.editions = Object.entries(v || {}).map(([id, e]: any) => ({ groups: [], ...e, id })).sort((a, b) => a.number - b.number);
     store.ready.editions = true; store.emit();
+  });
+  backend.on('prizes', (v) => {
+    store.prizes = v ? { first: listOf(v.first), second: listOf(v.second) } : null;
+    store.ready.prizes = true; store.emit();
   });
   backend.on('show', (v) => {
     store.show = v ? { rev: 0, ...v } : null;

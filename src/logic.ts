@@ -19,8 +19,40 @@ export const SECOND_POOL: Prize[] = [
   { id: 'silencio', label: '10 a 20 min de silencio en la oficina (tú decides cuánto al usarlo)', short: 'Silencio', emoji: '🤫', fx: 'silencio' },
 ];
 
-export const prizeById = (id?: string) => [...FIRST_WHEEL, ...SECOND_POOL].find((p) => p.id === id);
-export const thirdPool = (secondChoice?: string) => SECOND_POOL.filter((p) => p.id !== secondChoice);
+// ─── Premios editables ─────────────────────────────────────────
+// En la base: prizes/{first|second}/{id} = { label, short, emoji, order }.
+// Al iniciar la ceremonia se copia a editions/{id}/prizes, así una ceremonia
+// en curso y el historial no cambian aunque después se editen los premios.
+export interface PrizeDef { label: string; short: string; emoji: string; order: number }
+export type PrizeList = 'first' | 'second';
+export interface PrizeLists { first: Prize[]; second: Prize[] }
+export const DEFAULT_PRIZES: PrizeLists = { first: FIRST_WHEEL, second: SECOND_POOL };
+/** Límites de la cabina (y de las reglas): una ruleta necesita al menos 2. */
+export const PRIZE_LIMITS: Record<PrizeList, [number, number]> = { first: [2, 10], second: [2, 8] };
+export const SHORT_MAX = 14;
+export const LABEL_MAX = 80;
+
+/** Objeto de la base → lista ordenada. */
+export function listOf(obj?: Record<string, PrizeDef> | null): Prize[] {
+  return Object.entries(obj || {})
+    .filter(([, p]) => p && typeof p.label === 'string')
+    .sort(([, a], [, b]) => (a.order ?? 0) - (b.order ?? 0))
+    .map(([id, p]) => ({ id, label: p.label, short: p.short || p.label, emoji: p.emoji, fx: id }));
+}
+/** Lista → objeto para la base. */
+export function defsOf(list: Prize[]): Record<string, PrizeDef> {
+  return Object.fromEntries(list.map((p, i) => [p.id, { label: p.label, short: p.short, emoji: p.emoji, order: i }]));
+}
+/** Premios de una edición (su copia congelada) o, si no tiene, los originales. */
+export function prizesOf(ed?: { prizes?: { first?: Record<string, PrizeDef>; second?: Record<string, PrizeDef> } }): PrizeLists {
+  const first = listOf(ed?.prizes?.first), second = listOf(ed?.prizes?.second);
+  return { first: first.length ? first : FIRST_WHEEL, second: second.length ? second : SECOND_POOL };
+}
+export const prizeById = (id?: string, ed?: Parameters<typeof prizesOf>[0]) => {
+  const L = prizesOf(ed);
+  return [...L.first, ...L.second].find((p) => p.id === id) ?? [...FIRST_WHEEL, ...SECOND_POOL].find((p) => p.id === id);
+};
+export const thirdPool = (second: Prize[], secondChoice?: string) => second.filter((p) => p.id !== secondChoice);
 
 // ─── Participantes iniciales ───────────────────────────────────
 export const SEED: Omit<Participant, 'id'>[] = [

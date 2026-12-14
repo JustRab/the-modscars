@@ -149,8 +149,9 @@ export function personFx(preset: string | undefined, emojis: string, big = false
 }
 
 /** Animación de cada premio. */
-export function prizeFx(id: string) {
-  switch (id) {
+/** Efecto del premio: los originales tienen el suyo; los nuevos llueven su emoji. */
+export function prizeFx(p: { id: string; emoji: string }) {
+  switch (p.id) {
     case 'pizza': fx.rain('🍕', 70, { spin: 5 }); fx.burst('🍕', W2(), H2(), 20); break;
     case 'cash': fx.rain(['💵', '💵', '💸'], 90, { speed: [220, 380], spin: 1, spread: 0.3 }); fx.burst('💰', W2(), H2(), 12); break;
     case 'cine': fx.fountain(['🍿', '🍿', '🎟️'], W2(), vh(), 70); fx.burst('🎬', W2(), H2(), 10); break;
@@ -161,5 +162,6 @@ export function prizeFx(id: string) {
     case 'snack': fx.rain(['🍫', '🥨', '🍪', '🍬'], 60, { spin: 4 }); break;
     case 'dose': fx.burst(['🎉', '🎊', '🪩'], W2(), H2(), 40); fx.confetti(['#ff2a6d', '#05d9e8', '#ffd319', '#c6ff00', '#ffffff'], 160, { from: 'center' }); break;
     case 'silencio': for (let i = 0; i < 14; i++) setTimeout(() => fx.floatUp(pick(['🤫', '🔇', '🤐']), rnd(0, vw()), vh() + 40, { size: rnd(40, 80), life: 6, speed: 90 }), i * 180); break;
+    default: { const e = graphemes(p.emoji); if (!e.length) break; fx.rain(e, 60, { spin: 3 }); fx.burst(e, W2(), H2(), 24); }
   }
 }

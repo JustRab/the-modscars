@@ -33,6 +33,11 @@ Más en [`docs/capturas/`](docs/capturas/).
 ### Participantes
 En **Participantes** puedes agregar, editar (apodo, emojis, efecto de entrada), reordenar, desactivar (deja de competir) o eliminar a alguien. El historial conserva a quien elimines.
 
+### Premios
+En la cabina, pestaña **Premios**: edita la **ruleta del 1er lugar** (2 a 10 premios) y los **premios del 2do lugar** (2 a 8; el 3ro gira con los que queden). Cada premio tiene emoji, nombre y un texto corto para la ruleta; se pueden agregar, borrar y reordenar, y hay un botón para volver a los originales. Todos los premios de una ruleta tienen la misma probabilidad.
+
+Los premios se congelan al presionar **Iniciar ceremonia**: editarlos a media ceremonia no la cambia, y el historial conserva los premios entregados aunque después los borres. Los premios nuevos celebran con una lluvia de su emoji.
+
 ## Puesta en marcha (una sola vez)
 
 ### 1. Firebase (gratis, plan Spark)

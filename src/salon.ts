@@ -32,7 +32,7 @@ export function mountSalon(root: HTMLElement) {
       <h2 class="salon-h2">Ediciones</h2>
       <section class="ed-cards">
         ${done.length ? [...done].reverse().map((e) => {
-          const pz = { 1: prizeById(e.firstPrize?.prize), 2: prizeById(e.secondChoice?.prize), 3: prizeById(e.thirdPrize?.prize) } as const;
+          const pz = { 1: prizeById(e.firstPrize?.prize, e), 2: prizeById(e.secondChoice?.prize, e), 3: prizeById(e.thirdPrize?.prize, e) } as const;
           return `<article class="ed-card">
             <div class="ed-card-h"><b>#${e.number}</b><span>${esc(new Date(e.date + 'T12:00:00').toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' }))}</span></div>
             ${([1, 2, 3] as const).filter((p) => e.podium?.[p]).map((p) => `<div class="ec-row ec-${p}">

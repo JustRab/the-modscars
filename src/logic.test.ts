@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildShow, cleanText, thirdPool, randInt, FIRST_WHEEL } from './logic';
+import { buildShow, cleanText, thirdPool, randInt, FIRST_WHEEL, SECOND_POOL, listOf, defsOf, prizesOf, prizeById } from './logic';
 import type { PersonSnap } from './types';
 
 const people: Record<string, PersonSnap> = Object.fromEntries(
@@ -58,7 +58,7 @@ describe('buildShow', () => {
 
 describe('premios', () => {
   it('el 3ro no puede sacar lo que eligió el 2do', () => {
-    expect(thirdPool('snack').map((p) => p.id)).toEqual(['break', 'dose', 'silencio']);
+    expect(thirdPool(SECOND_POOL, 'snack').map((p) => p.id)).toEqual(['break', 'dose', 'silencio']);
   });
   it('ruleta del 1ro: 6 premios con probabilidad uniforme', () => {
     const n = FIRST_WHEEL.length;
@@ -78,5 +78,27 @@ describe('cleanText (chat)', () => {
   });
   it('un mensaje de puros espacios queda vacío (no se envía)', () => {
     expect(cleanText('   \n  ', 280)).toBe('');
+  });
+});
+
+describe('premios editables', () => {
+  const custom = { first: defsOf([{ id: 'tacos', label: 'Orden de tacos', short: 'Tacos', emoji: '🌮', fx: 'tacos' }, ...FIRST_WHEEL.slice(0, 2)]), second: defsOf(SECOND_POOL.slice(1)) };
+  it('guardar y leer conserva el orden y los datos', () => {
+    expect(listOf(defsOf(FIRST_WHEEL)).map((p) => p.id)).toEqual(FIRST_WHEEL.map((p) => p.id));
+    expect(listOf(custom.first)[0]).toMatchObject({ id: 'tacos', label: 'Orden de tacos', short: 'Tacos', emoji: '🌮' });
+  });
+  it('una edición usa su copia congelada; sin copia, los originales', () => {
+    expect(prizesOf({ prizes: custom }).first.map((p) => p.id)).toEqual(['tacos', 'pizza', 'cash']);
+    expect(prizesOf({}).first).toEqual(FIRST_WHEEL);
+    expect(prizesOf({ prizes: { first: {} } }).second).toEqual(SECOND_POOL);
+  });
+  it('el historial encuentra premios nuevos y viejos', () => {
+    expect(prizeById('tacos', { prizes: custom })?.label).toBe('Orden de tacos');
+    expect(prizeById('cine', {})?.short).toBe('Cine 2x1');
+    expect(prizeById('break', { prizes: custom })?.short).toBe('15 min break'); // borrado después: sigue saliendo
+  });
+  it('el 3ro nunca saca lo que eligió el 2do, con premios propios', () => {
+    const second = prizesOf({ prizes: custom }).second;
+    expect(thirdPool(second, 'dose').map((p) => p.id)).toEqual(['snack', 'silencio']);
   });
 });

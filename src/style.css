@@ -51,6 +51,8 @@ body[data-route='salon'] #stage { position: relative; min-height: 100vh; }
 .logo-main.glitch { animation: jitter .24s steps(1); }
 @keyframes jitter { 0% { transform: translateX(-6px) skewX(10deg) } 35% { transform: translateX(5px) skewX(-6deg) } 70% { transform: none } }
 .logo-xl .logo-main { font-size: clamp(48px, 11vw, 190px); }
+/* con la cabina abierta el escenario es 390 px más angosto */
+body.adm-open .logo-xl .logo-main { font-size: clamp(40px, calc((100vw - 390px) * .11), 190px); }
 /* Al partir el texto en letras, cada letra pinta su propio degradado y el
    contenedor deja de pintarlo: si ambos lo pintan, Chrome deja "fantasmas" de
    las letras en su tamaño inicial (se veía sobre la M del logo). */
@@ -145,7 +147,12 @@ body[data-route='salon'] #stage { position: relative; min-height: 100vh; }
 .choice-head { font-family: var(--display); font-weight: 900; font-size: clamp(26px, 4.5vw, 70px); display: flex; align-items: center; gap: .3em; flex-wrap: wrap; justify-content: center; }
 .choice-head span { font-family: var(--ui); font-weight: 600; font-size: .4em; letter-spacing: .2em; text-transform: uppercase; color: var(--mut); flex-basis: 100%; }
 .prize-grid { display: grid; grid-template-columns: repeat(4, minmax(150px, 230px)); gap: clamp(12px, 2vw, 26px); margin-top: 3vh; perspective: 1000px; }
-@media (max-width: 900px) { .prize-grid { grid-template-columns: repeat(2, minmax(140px, 220px)); } }
+/* cuántas columnas según cuántos premios haya (se editan en la cabina) */
+.prize-grid.n2 { grid-template-columns: repeat(2, minmax(150px, 230px)); }
+.prize-grid.n3, .prize-grid.n5, .prize-grid.n6 { grid-template-columns: repeat(3, minmax(150px, 230px)); }
+.prize-grid.n5 .prize-card, .prize-grid.n6 .prize-card, .prize-grid.n7 .prize-card, .prize-grid.n8 .prize-card { padding: 16px 14px; }
+.prize-grid.n5 .pc-emo, .prize-grid.n6 .pc-emo, .prize-grid.n7 .pc-emo, .prize-grid.n8 .pc-emo { font-size: clamp(34px, 4vw, 54px); }
+@media (max-width: 900px) { .prize-grid, .prize-grid.n3, .prize-grid.n5, .prize-grid.n6 { grid-template-columns: repeat(2, minmax(140px, 220px)); } }
 .prize-card { --hue: var(--cya); position: relative; padding: 26px 16px; border-radius: 24px; background: linear-gradient(170deg, rgba(35, 16, 60, .8), rgba(10, 5, 20, .9)); backdrop-filter: blur(10px); transition: transform .3s cubic-bezier(.2, .9, .2, 1.4), box-shadow .3s; }
 .prize-grid.can .prize-card { cursor: pointer; }
 .prize-grid.can .prize-card:hover { transform: translateY(-10px) scale(1.04); box-shadow: 0 0 50px rgba(5, 217, 232, .45); }
@@ -320,6 +327,25 @@ body[data-route='admin'] .reactions { left: calc(50% - 195px); }
 .pp-btns { display: flex; gap: 6px; grid-column: 1 / -1; justify-content: flex-end; }
 .pp-btns button { padding: 5px 10px !important; }
 .add-person { display: grid; grid-template-columns: 1fr 90px auto; gap: 6px; }
+/* Premios */
+.prz { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; background: rgba(255, 255, 255, .03); border: 1px solid rgba(255, 255, 255, .06); }
+.prz-h { display: flex; flex-direction: column; gap: 2px; }
+.prz-h b { font-size: 14px; }
+.prz-top { display: grid; grid-template-columns: 120px 1fr; gap: 12px; align-items: center; }
+.prz-wheel { width: 120px; aspect-ratio: 1; }
+.prz-wheel .wheel-svg { filter: none; }
+.prz-wheel .bulb { fill: #fff6c8; }
+.prize-row { display: grid; grid-template-columns: 46px 1fr; gap: 8px; padding: 8px; border-radius: 12px; background: rgba(255, 255, 255, .04); }
+.prize-row .emo-in { width: 46px; text-align: center; font-size: 20px; padding: 4px; }
+.pz-fields { display: grid; gap: 6px; }
+.pz-fields [data-zf="short"] { font-size: 12px; }
+.prize-row .pp-btns { grid-column: 1 / -1; justify-content: flex-end; }
+.add-prize { display: grid; grid-template-columns: 46px 1fr; gap: 6px; }
+.add-prize .emo-in { text-align: center; font-size: 18px; }
+.add-prize [name="short"] { grid-column: 2; font-size: 12px; }
+.add-prize button { grid-column: 1 / -1; }
+.prz-warn { margin: 0; padding: 10px 12px; border-radius: 10px; background: rgba(255, 176, 0, .12); border: 1px solid rgba(255, 176, 0, .35); font-size: 12.5px; line-height: 1.45; }
+.adm-tabs button { padding-left: 2px; padding-right: 2px; font-size: 12.5px; }
 .hist { display: flex; flex-direction: column; gap: 8px; }
 .hist-row { padding: 10px; border-radius: 12px; background: rgba(255, 255, 255, .04); display: flex; flex-direction: column; gap: 6px; }
 .st { font-size: 11px; padding: 2px 7px; border-radius: 6px; background: rgba(255, 255, 255, .1); }

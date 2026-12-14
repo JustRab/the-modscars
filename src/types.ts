@@ -1,3 +1,4 @@
+import type { PrizeDef } from './logic';
 export interface Participant {
   id: string;
   name: string;
@@ -47,6 +48,8 @@ export interface Edition {
   secondChoice?: PrizePick;
   thirdPrize?: PrizePick;
   firstPrize?: PrizePick;
+  /** Copia de los premios al iniciar la ceremonia. */
+  prizes?: { first?: Record<string, PrizeDef>; second?: Record<string, PrizeDef> };
 }
 
 export interface ShowState {
