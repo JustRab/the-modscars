@@ -109,3 +109,6 @@ export function medalTable(editions: Edition[], participants: Participant[]): Me
 
 export const posLabel = (p: number) => (p === 1 ? '1er lugar' : p === 2 ? '2do lugar' : '3er lugar');
 export const posShort = (p: number) => (p === 1 ? '1RO' : p === 2 ? '2DO' : '3RO');
+
+/** Texto de chat/apodo: sin saltos de línea ni espacios repetidos, recortado a `max`. */
+export const cleanText = (s: string, max: number) => s.replace(/\s+/g, ' ').trim().slice(0, max).trim();

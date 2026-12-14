@@ -27,6 +27,8 @@ export interface Scene {
   dispose?: () => void;
   /** Se llama cuando cambian datos (votos, presencia…) sin reiniciar la escena. */
   refresh?: () => void;
+  /** La escena ya acomoda sus tiempos al beat: no la ajustes automáticamente. */
+  noSnap?: boolean;
 }
 
 export function newScene(): Scene {
@@ -75,6 +77,7 @@ export const MEDAL = { 1: '#ffcf40', 2: '#dfe8f5', 3: '#e08a4f' } as const;
 /** Texto que entra letra por letra desde la profundidad. */
 export function splitIn(s: Scene, t: number, target: HTMLElement, o: { stagger?: number; from?: gsap.TweenVars } = {}) {
   const split = new SplitText(target, { type: 'chars', charsClass: 'ch' });
+  target.classList.add('is-split');
   s.tl.fromTo(split.chars,
     { opacity: 0, scale: 2.6, z: 200, filter: 'blur(14px)', ...(o.from || {}) },
     { opacity: 1, scale: 1, z: 0, filter: 'blur(0px)', duration: 0.9, ease: 'expo.out', stagger: o.stagger ?? 0.045 }, t);

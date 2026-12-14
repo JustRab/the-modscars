@@ -38,7 +38,9 @@
     "reactions": {
       ".read": "auth != null",
       ".write": "auth.token.email === 'admin@the-modscars.app'",
-      ".indexOn": ["at"],
+      ".indexOn": [
+        "at"
+      ],
       "$id": {
         ".write": "auth != null && !data.exists()",
         ".validate": "newData.child('e').isString() && newData.child('e').val().length < 16 && newData.child('at').isNumber()"
@@ -51,6 +53,38 @@
         "$uid": {
           ".write": "auth != null && auth.uid === $uid && root.child('show/editionId').val() === $ed && root.child('show/index').val() <= 1",
           ".validate": "newData.isString() && root.child('participants').child(newData.val()).exists()"
+        }
+      }
+    },
+    "chat": {
+      ".read": "auth != null",
+      ".write": "auth.token.email === 'admin@the-modscars.app'",
+      ".indexOn": [
+        "at"
+      ],
+      "$id": {
+        ".write": "auth != null && !data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['uid', 'name', 'text', 'at']) && newData.child('uid').val() === auth.uid && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 280 && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 40 && newData.child('at').isNumber() && newData.child('at').val() <= now + 60000 && (!newData.child('who').exists() || (newData.child('who').isString() && root.child('participants').child(newData.child('who').val()).exists())) && (!newData.child('admin').exists() || (newData.child('admin').val() === true && auth.token.email === 'admin@the-modscars.app'))",
+        "uid": {
+          ".validate": true
+        },
+        "who": {
+          ".validate": true
+        },
+        "admin": {
+          ".validate": true
+        },
+        "name": {
+          ".validate": true
+        },
+        "text": {
+          ".validate": true
+        },
+        "at": {
+          ".validate": true
+        },
+        "$other": {
+          ".validate": false
         }
       }
     }

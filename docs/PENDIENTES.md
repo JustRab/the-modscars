@@ -3,11 +3,14 @@
 Todo esto se puede hacer **desde el navegador**, sin instalar nada ni usar Claude.
 
 ## Estado actual
-- ✅ App completa: escenario en vivo, ceremonia animada, cabina de admin, salón de la fama.
-- ✅ Probada con 3 pestañas a la vez (admin + participante + invitado), con empate en 1er lugar. Ver [capturas](capturas/).
-- ✅ 8 pruebas automáticas de la lógica (empates, premios, probabilidades).
-- ⚠️ **Audio sin escuchar**: corre sin errores, pero nadie lo ha oído. Revísalo en el primer ensayo.
-- ⏳ Falta: activar GitHub Pages y conectar Firebase (abajo).
+- ✅ App completa: escenario en vivo, ceremonia animada, cabina de admin, salón de la fama, chat.
+- ✅ Pages y Firebase conectados; primer ensayo hecho.
+- ✅ 11 pruebas automáticas de la lógica (empates, premios, probabilidades, texto del chat).
+
+## ⚠️ Después de la actualización del chat: vuelve a publicar las reglas
+El chat necesita reglas nuevas en Firebase. **Sin este paso el chat no deja enviar mensajes** (lo demás sigue funcionando).
+1. [console.firebase.google.com](https://console.firebase.google.com) → proyecto **the-modscars** → **Realtime Database** → pestaña **Reglas**.
+2. Borra todo y pega el contenido actual de [`database.rules.json`](../database.rules.json) → **Publicar**.
 
 ---
 
@@ -60,6 +63,8 @@ Estos valores **no son secretos**: la seguridad está en las reglas y en la cont
 4. Revisa: que se vea igual en ambas, que **suene la canción** (sube el volumen; el navegador solo deja sonar audio después del primer clic en la página) y que el 2do lugar pueda elegir desde su PC.
    - El drop de la canción debe caer justo cuando aparece cada nombre (3ro, 2do y 1ro) y cuando sale el logo en la apertura.
    - Prueba pausar con **Espacio** durante una revelación: la canción se calla y al reanudar vuelve sincronizada.
+   - Las luces del fondo, los focos de la ruleta y el logo laten **al beat** de la canción; las tarjetas de nominados entran cada 2 compases.
+   - **Chat** (💬 abajo a la derecha): escribe desde las 2 PCs; con el panel cerrado los mensajes nuevos asoman unos segundos. En la cabina cada mensaje tiene ✕ para borrarlo y está **Vaciar** para limpiar todo.
 5. Al terminar, en **Historial** puedes eliminar la edición de prueba para que no cuente en el medallero.
 
 ## Atajos de la cabina

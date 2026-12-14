@@ -1,6 +1,6 @@
 # 🏆 The Modscars
 
-La premiación quincenal de los moderadores: una ceremonia **en vivo** con revelaciones, desempates sorteados al azar, ruletas de premios, reacciones del público y un salón de la fama.
+La premiación quincenal de los moderadores: una ceremonia **en vivo** con revelaciones, desempates sorteados al azar, ruletas de premios, reacciones y chat del público, música al beat y un salón de la fama.
 
 Todos entran desde su PC, dicen quién son (o entran como invitados) y ven exactamente lo mismo al mismo tiempo. El admin captura los resultados y dirige el show desde la **cabina**.
 
@@ -77,6 +77,7 @@ src/
   scenes/         cada escena de la ceremonia (GSAP)
   lib/            fondo WebGL, partículas, audio, estatuilla, emojis
   hud.ts          entrada, reacciones, predicción
+  chat.ts         chat en vivo (panel plegable; la cabina puede borrar)
   admin.ts        cabina
   salon.ts        salón de la fama
 database.rules.json  reglas de seguridad de Firebase

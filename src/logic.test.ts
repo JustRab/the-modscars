@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildShow, thirdPool, randInt, FIRST_WHEEL } from './logic';
+import { buildShow, cleanText, thirdPool, randInt, FIRST_WHEEL } from './logic';
 import type { PersonSnap } from './types';
 
 const people: Record<string, PersonSnap> = Object.fromEntries(
@@ -65,5 +65,18 @@ describe('premios', () => {
     const counts = new Array(n).fill(0);
     for (let i = 0; i < 60000; i++) counts[randInt(n)]++;
     for (const c of counts) expect(Math.abs(c - 10000)).toBeLessThan(600);
+  });
+});
+
+describe('cleanText (chat)', () => {
+  it('junta espacios y saltos de línea y quita los de las orillas', () => {
+    expect(cleanText('  hola\n\n   equipo\t ', 280)).toBe('hola equipo');
+  });
+  it('recorta al máximo sin dejar espacio al final', () => {
+    expect(cleanText('Juanito el del café', 11)).toBe('Juanito el');
+    expect(cleanText('x'.repeat(500), 280)).toHaveLength(280);
+  });
+  it('un mensaje de puros espacios queda vacío (no se envía)', () => {
+    expect(cleanText('   \n  ', 280)).toBe('');
   });
 });

@@ -14,14 +14,17 @@ import {
 const W2 = () => innerWidth / 2;
 const H2 = () => innerHeight / 2;
 
-export const NOMINEE_T = 3.2;
+/** Tiempo por nominado: 2 compases de la canción si hay música con tempo. */
+export const nomineeT = () => { const g = audio.gridOf('lobby'); return g ? g.per * 8 : 3.2; };
+/** Inicio del primer nominado (también en compás). */
+export const nomineeStart = () => { const g = audio.gridOf('lobby'); return g ? g.per * 8 : 3.2; };
 
 /** Duración (s) de una escena; null = espera interacción o se queda fija. */
 export function durationOf(spec: SceneSpec | null, step: number, ed?: Edition): number | null {
   if (!spec) return null;
   switch (spec.type) {
     case 'opening': return 13;
-    case 'nominees': return 3.2 + NOMINEE_T * (ed?.nominees?.length ?? 0) + 4.5;
+    case 'nominees': return nomineeStart() + nomineeT() * (ed?.nominees?.length ?? 0) + 4.5;
     case 'tie': return 15;
     case 'reveal': return spec.pos === 1 ? 21 : 12.5;
     case 'choice2': return step ? 8.5 : null;
@@ -156,11 +159,12 @@ function nomineesScene(c: SceneCtx): Scene {
   sfx(s, 0.2, 'whoosh');
   splitIn(s, 0.2, title, { stagger: 0.04 });
   show(s, 0.9, sub);
-  hide(s, 2.7, [title, sub], { opacity: 0, y: -60 }, 0.5);
+  const NT = nomineeT(), T0 = nomineeStart();
+  hide(s, T0 - 0.5, [title, sub], { opacity: 0, y: -60 }, 0.5);
   const stage = el(wrap, 'div', 'nominee-stage');
   const hues = ['#ff2a6d', '#05d9e8', '#ffb000', '#c6ff00', '#b388ff', '#ff6a00'];
   list.forEach((p, i) => {
-    const t = 3.2 + i * NOMINEE_T;
+    const t = T0 + i * NT;
     const card = el(stage, 'div', 'nominee-card');
     card.style.setProperty('--hue', hues[i % hues.length]);
     card.innerHTML = `
@@ -174,11 +178,11 @@ function nomineesScene(c: SceneCtx): Scene {
     s.tl.fromTo(emos, { scale: 0, rotate: -30 }, { scale: 1, rotate: 0, duration: 0.8, ease: 'back.out(3)', stagger: 0.1 }, t + 0.25);
     sfx(s, t + 0.35, 'stamp');
     act(s, t + 0.35, () => personFx(p.fx, p.emojis));
-    s.tl.fromTo(card.querySelector('.nc-bar'), { scaleX: 0 }, { scaleX: 1, duration: NOMINEE_T - 0.8, ease: 'none' }, t + 0.4);
+    s.tl.fromTo(card.querySelector('.nc-bar'), { scaleX: 0 }, { scaleX: 1, duration: NT - 0.8, ease: 'none' }, t + 0.4);
     scramble(s, t + 0.3, card.querySelector('.nc-name') as HTMLElement, p.name, 0.7);
-    s.tl.to(card, { opacity: 0, x: -innerWidth * 0.5, rotateY: 50, scale: 0.85, duration: 0.5, ease: 'power2.in' }, t + NOMINEE_T - 0.5);
+    s.tl.to(card, { opacity: 0, x: -innerWidth * 0.5, rotateY: 50, scale: 0.85, duration: 0.5, ease: 'power2.in' }, t + NT - 0.5);
   });
-  const tEnd = 3.2 + list.length * NOMINEE_T;
+  const tEnd = T0 + list.length * NT;
   const grid = el(wrap, 'div', 'nominee-grid');
   grid.innerHTML = list.map((p) => `<div class="ng-item">${emojiHTML(p.emojis)}<span>${esc(p.name)}</span></div>`).join('');
   const closed = el(wrap, 'div', 'section-sub warn', '🔒 Predicciones cerradas');
@@ -218,14 +222,23 @@ function tieScene(c: SceneCtx, spec: Extract<SceneSpec, { type: 'tie' }>): Scene
   const n = cands.length;
   const winIdx = Math.max(0, spec.candidates.findIndex((p) => p.id === spec.winner));
   const hops = n * 5 + ((winIdx - (n * 5) % n) + n) % n;
-  let t = 4.4;
+  // Con música, el aro arranca y aterriza justo en un beat: los saltos se
+  // estiran un poco para que el último caiga en el tiempo.
+  const g = audio.gridOf('tension');
+  if (g) s.noSnap = true;
+  const gap = (i: number) => 0.06 + Math.pow(i / hops, 3) * 0.55;
+  let natural = 0;
+  for (let i = 0; i < hops; i++) natural += gap(i);
+  const t0 = g ? g.beat0 + Math.ceil((4.4 - g.beat0) / g.per) * g.per : 4.4;
+  const stretch = g ? Math.max(g.per, Math.round(natural / g.per) * g.per) / natural : 1;
+  let t = t0;
   s.tl.set(ring, { opacity: 1 }, t);
   for (let i = 0; i <= hops; i++) {
     const k = i / hops;
     const target = cands[i % n];
     s.tl.set(ring, { left: () => target.offsetLeft, top: () => target.offsetTop, width: () => target.offsetWidth, height: () => target.offsetHeight }, t);
     sfx(s, t, 'tick', { pitch: -k * 1600 });
-    t += 0.06 + Math.pow(k, 3) * 0.55;
+    if (i < hops) t += gap(i) * stretch;
   }
   // aterrizaje
   const winner = cands[winIdx];
@@ -235,7 +248,7 @@ function tieScene(c: SceneCtx, spec: Extract<SceneSpec, { type: 'tie' }>): Scene
   s.tl.to([winner, ring], { scale: 1.25, duration: 0.6, ease: 'back.out(3)' }, t);
   s.tl.to(ring, { borderColor: '#ffde00', boxShadow: '0 0 40px #ffde00, 0 0 90px #ff1e3c', duration: 0.3 }, t);
   act(s, t, () => { const p = spec.candidates[winIdx]; fx.burst(graphemes(p.emojis), W2(), H2() + 40, 30); });
-  show(s, t + 0.6, verdict, { opacity: 0, scale: 1.6 }, 0.6);
+  show(s, t + (g ? g.per : 0.6), verdict, { opacity: 0, scale: 1.6 }, 0.6);
   return s;
 }
 
@@ -410,7 +423,7 @@ function wheelSVG(items: Prize[]): string {
   let out = `<svg viewBox="0 0 440 440" class="wheel-svg"><defs>
     <radialGradient id="wsh"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>
     <linearGradient id="wrim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2b0"/><stop offset=".5" stop-color="#d99a12"/><stop offset="1" stop-color="#5a3a00"/></linearGradient>
-  </defs><circle cx="${C}" cy="${C}" r="${R + 16}" fill="url(#wrim)"/><g class="wheel-rot" style="transform-origin:${C}px ${C}px">`;
+  </defs><circle cx="${C}" cy="${C}" r="${R + 16}" fill="url(#wrim)"/><g class="wheel-rot">`;
   items.forEach((it, i) => {
     const [x1, y1] = pt(i * seg, R), [x2, y2] = pt((i + 1) * seg, R);
     out += `<path d="M${C} ${C} L${x1} ${y1} A${R} ${R} 0 ${seg > 180 ? 1 : 0} 1 ${x2} ${y2} Z" fill="${WHEEL_COLORS[i % WHEEL_COLORS.length]}" stroke="#0a0612" stroke-width="3"/>`;
@@ -441,6 +454,8 @@ function wheelScene(c: SceneCtx, spec: Extract<SceneSpec, { type: 'wheel' }>): S
   const head = el(wrap, 'div', 'choice-head', `${nameHTML(p)}<span>${spec.pos === 1 ? 'gira la ruleta del campeón' : 'gira la ruleta'}</span>`);
   const box = el(wrap, 'div', 'wheel-box', `<div class="wheel-pointer"></div>${wheelSVG(items)}`);
   const rot = box.querySelector('.wheel-rot') as SVGGElement;
+  // gira sobre el centro exacto de la ruleta (coordenadas del SVG), no sobre su caja
+  gsap.set(rot, { svgOrigin: '220 220' });
   const note = el(wrap, 'div', 'choice-note', '');
   const odds = el(wrap, 'div', 'wheel-odds', `${items.length} premios · cada uno con 1/${items.length} de probabilidad`);
   palette(s, 0, ...(spec.pos === 1 ? PAL.gold : PAL.bronze), 0.6);

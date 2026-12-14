@@ -66,17 +66,17 @@ export function mountHud(admin: boolean) {
     <div class="live"><span class="dot-live"></span><span class="live-txt">EN VIVO</span><span class="live-ed"></span></div>
     <div class="hud-right">
       <span class="online" title="Conectados"></span>
+      ${admin ? '' : '<button class="hud-who" title="Cambiar de usuario"><span class="who-me"></span><span class="who-sw">Cambiar</span></button>'}
       <a href="#/salon" class="hud-link">Salón de la fama</a>
-      <button class="hud-btn mute" title="Silenciar">🔊</button>
-      <input class="vol" type="range" min="0" max="1" step="0.05" value="${audio.volume}" aria-label="Volumen">
-      ${admin ? '' : '<button class="hud-btn who" title="Cambiar identidad"></button>'}
+      <span class="hud-sound"><button class="hud-btn mute" title="Silenciar">🔊</button>
+      <input class="vol" type="range" min="0" max="1" step="0.05" value="${audio.volume}" aria-label="Volumen"></span>
     </div>`;
   document.body.appendChild(top);
   const mute = top.querySelector('.mute') as HTMLButtonElement;
   mute.textContent = audio.muted ? '🔇' : '🔊';
   mute.onclick = () => { mute.textContent = audio.toggleMute() ? '🔇' : '🔊'; };
   (top.querySelector('.vol') as HTMLInputElement).oninput = (e) => audio.setVolume(Number((e.target as HTMLInputElement).value));
-  const who = top.querySelector('.who') as HTMLButtonElement | null;
+  const who = top.querySelector('.hud-who') as HTMLButtonElement | null;
   if (who) who.onclick = () => { setMe(null); backend.setPresence(null); showGate(() => {}); };
 
   // reacciones
@@ -128,7 +128,7 @@ export function mountHud(admin: boolean) {
     top.classList.toggle('is-live', !!store.show?.editionId);
     const n = store.presence.filter((p) => p.as !== 'admin').length;
     (top.querySelector('.online') as HTMLElement).textContent = `👥 ${n}`;
-    if (who) { const p = store.me ? store.person(store.me.as) : null; who.innerHTML = p ? emojiHTML(p.emojis) : '🎟️'; }
+    if (who) { const p = store.me ? store.person(store.me.as) : null; who.querySelector('.who-me')!.innerHTML = p ? `${emojiHTML(p.emojis)}<b>${esc(p.name)}</b>` : '🎟️<b>Invitado</b>'; }
     renderVote();
   };
   store.sub(update); update();

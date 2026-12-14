@@ -2,10 +2,14 @@
 //  Motor de audio: música y efectos sintetizados en el navegador.
 //  Cualquier cue se puede reemplazar por un archivo propio en
 //  public/audio/audio.config.json  →  { "drumroll": "mi-redoble.mp3" }
-//  Música: { "music-lobby": { "file": "x.mp3", "loop": true, "loopEnd": 60, "gain": 0.8 } }
+//  Música: { "music-lobby": { "file": "x.mp3", "loop": true, "loopEnd": 60, "gain": 0.8, "beat0": 0 } }
+//  "bpm" (arriba) + "beat0" (segundo del clip donde cae un tiempo fuerte) hacen
+//  que las luces y animaciones vayan al beat de la canción.
 // ═══════════════════════════════════════════════════════════════
 export type Track = 'lobby' | 'tension' | 'triumph' | 'credits' | 'opening' | 'reveal' | 'reveal1' | null;
-type CueSpec = string | { file: string; loop?: boolean; loopEnd?: number; gain?: number };
+type CueSpec = string | { file: string; loop?: boolean; loopEnd?: number; gain?: number; beat0?: number };
+/** Rejilla de tiempos de la música que suena: t0 = momento (reloj de audio) del segundo 0 del clip. */
+type Grid = { t0: number; per: number; beat0: number; loopLen: number };
 
 const mtof = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
 
@@ -26,6 +30,8 @@ class AudioEngine {
   private nextStep = 0;
   private step = 0;
   private customMusic: AudioBufferSourceNode | null = null;
+  private bpm = 0;
+  private grid: Grid | null = null;
   volume = Number(localStorage.getItem('modscars-vol') ?? 0.8);
   muted = localStorage.getItem('modscars-muted') === '1';
 
@@ -82,7 +88,12 @@ class AudioEngine {
     this.configLoaded ??= (async () => {
       try {
         const r = await fetch(`${import.meta.env.BASE_URL}audio/audio.config.json`, { cache: 'no-cache' });
-        if (r.ok) this.custom = await r.json();
+        if (r.ok) {
+          const raw = await r.json();
+          this.bpm = typeof raw.bpm === 'number' ? raw.bpm : 0;
+          delete raw.bpm;
+          this.custom = raw;
+        }
       } catch { /* sin audios propios */ }
     })();
     return this.configLoaded;
@@ -251,6 +262,27 @@ class AudioEngine {
 
   // ─── Música generativa ───
   /** offset: segundos ya transcurridos (para quien entra tarde a un clip de una sola vez). */
+  /** Pista que suena ahora. */
+  get current() { return this.track; }
+
+  /** Rejilla de beats de una pista con archivo propio (segundos desde el inicio del clip). */
+  gridOf(track: Track): { per: number; beat0: number } | null {
+    const cue = `music-${track}`;
+    if (!track || !this.custom[cue] || !this.bpm) return null;
+    return { per: 60 / this.bpm, beat0: this.spec(cue).beat0 ?? 0 };
+  }
+
+  /** Posición en beats de lo que se OYE ahora (fracción incluida), o null si no hay música con tempo. */
+  beatNow(): number | null {
+    const c = this.ctx, g = this.grid;
+    if (!c || !g || c.state !== 'running') return null;
+    const lat = (c as AudioContext & { outputLatency?: number }).outputLatency || c.baseLatency || 0;
+    let ct = c.currentTime - lat - g.t0;
+    if (ct < 0) return null;
+    if (Number.isFinite(g.loopLen)) ct %= g.loopLen;
+    return (ct - g.beat0) / g.per;
+  }
+
   /** ¿La pista es un recorte sincronizado (no se repite) con la escena? */
   synced(track: Track) { return !!track && !!this.custom[`music-${track}`] && this.spec(`music-${track}`).loop === false; }
 
@@ -262,6 +294,7 @@ class AudioEngine {
     if (this.trackGain) { const g = this.trackGain; g.gain.setTargetAtTime(0, t, 0.5); setTimeout(() => g.disconnect(), 3000); }
     if (this.customMusic) { const m = this.customMusic; setTimeout(() => { try { m.stop(); } catch { /**/ } }, 1500); this.customMusic = null; }
     clearInterval(this.seqTimer);
+    this.grid = null;
     if (!track) { this.trackGain = null; return; }
     const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 1.5); g.connect(this.musicBus);
     this.trackGain = g;
@@ -281,12 +314,14 @@ class AudioEngine {
         let off = c.currentTime - t0;
         if (loop) off %= len; else if (off >= buf.duration) return;
         s.connect(cg).connect(g); s.start(0, Math.max(0, off)); this.customMusic = s;
+        if (this.bpm) this.grid = { t0: c.currentTime - Math.max(0, off), per: 60 / this.bpm, beat0: sp.beat0 ?? 0, loopLen: loop ? len : Infinity };
       });
       return;
     }
     if (track === 'opening' || track === 'reveal1') { this.trackGain = g; return; } // sin archivo: silencio (la escena pone su propia música)
     if (track === 'reveal') track = 'tension';
     this.step = 0; this.nextStep = c.currentTime + 0.1;
+    this.grid = { t0: this.nextStep, per: 60 / (track === 'tension' ? 72 : track === 'triumph' ? 118 : 100), beat0: 0, loopLen: Infinity };
     this.seqTimer = window.setInterval(() => this.schedule(track, g), 30);
   }
 

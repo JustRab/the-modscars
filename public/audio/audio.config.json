@@ -1,9 +1,48 @@
 {
-  "music-lobby": { "file": "musica-lobby.mp3", "loop": true, "loopEnd": 60, "gain": 0.75 },
-  "music-tension": { "file": "musica-tension.mp3", "loop": true, "loopEnd": 7.5, "gain": 1 },
-  "music-triumph": { "file": "musica-triunfo.mp3", "loop": true, "loopEnd": 30, "gain": 0.9 },
-  "music-opening": { "file": "musica-apertura.mp3", "loop": false, "gain": 1 },
-  "music-reveal": { "file": "musica-revelacion.mp3", "loop": false, "gain": 1 },
-  "music-reveal1": { "file": "musica-primer-lugar.mp3", "loop": false, "gain": 1 },
-  "music-credits": { "file": "musica-creditos.mp3", "loop": false, "gain": 0.9 }
+  "bpm": 128.14,
+  "music-lobby": {
+    "file": "musica-lobby.mp3",
+    "loop": true,
+    "loopEnd": 59.9344,
+    "gain": 0.75,
+    "beat0": 0
+  },
+  "music-tension": {
+    "file": "musica-tension.mp3",
+    "loop": true,
+    "loopEnd": 7.4918,
+    "gain": 1,
+    "beat0": 0
+  },
+  "music-triumph": {
+    "file": "musica-triunfo.mp3",
+    "loop": true,
+    "loopEnd": 29.9672,
+    "gain": 0.9,
+    "beat0": 0
+  },
+  "music-opening": {
+    "file": "musica-apertura.mp3",
+    "loop": false,
+    "gain": 1,
+    "beat0": 3.3
+  },
+  "music-reveal": {
+    "file": "musica-revelacion.mp3",
+    "loop": false,
+    "gain": 1,
+    "beat0": 5.3
+  },
+  "music-reveal1": {
+    "file": "musica-primer-lugar.mp3",
+    "loop": false,
+    "gain": 1,
+    "beat0": 10
+  },
+  "music-credits": {
+    "file": "musica-creditos.mp3",
+    "loop": false,
+    "gain": 0.9,
+    "beat0": 0
+  }
 }

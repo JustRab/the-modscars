@@ -58,11 +58,35 @@ function rebuild(key: string) {
   const timed = !!spec;
   current = { key, scene, root, local0: performance.now(), timed };
   const t = timed && show ? elapsedOf(show) : 0;
+  // Al beat: si la escena arranca su propia música (un recorte sincronizado o
+  // un cambio de pista), sus animaciones se acomodan a los tiempos de la canción.
+  const cue0 = scene.music.find(([mt]) => mt === 0);
+  const grid = cue0 ? audio.gridOf(cue0[1]) : null;
+  if (cue0 && grid && !scene.noSnap && (audio.synced(cue0[1]) || audio.current !== cue0[1])) quantize(scene.tl, grid);
   // música que debería estar sonando en este punto
   const m = cueAt(scene, t);
   if (m) audio.music(m[1], Math.max(0, t - m[0]), audio.synced(m[1]));
   scene.tl.seek(t, true);
   if (!(show?.paused && timed)) scene.tl.play();
+}
+
+/**
+ * Acomoda la escena al beat: las animaciones se agrupan en "golpes" (las que
+ * empiezan a menos de 0.25 s una de otra) y cada golpe se mueve entero al medio
+ * beat más cercano (máx. ±0.12 s), así las secuencias rápidas no se aplastan.
+ */
+function quantize(tl: gsap.core.Timeline, { per, beat0 }: { per: number; beat0: number }) {
+  const half = per / 2;
+  const kids = tl.getChildren(false, true, true).map((c) => ({ c, st: c.startTime() })).sort((a, b) => a.st - b.st);
+  let prev = -Infinity, delta = 0;
+  for (const { c, st } of kids) {
+    if (st - prev >= 0.25) {
+      const q = beat0 + Math.round((st - beat0) / half) * half;
+      delta = st < 0.05 || q < 0.05 ? 0 : q - st;
+    }
+    prev = st;
+    if (Math.abs(delta) > 0.002) c.startTime(st + delta);
+  }
 }
 
 function cueAt(scene: { music: [number, Track][] }, t: number) {

@@ -7,6 +7,7 @@ import './style.css';
 import { backend } from './backend';
 import { audio } from './lib/audio';
 import { startBackground } from './lib/background';
+import { startBeat } from './lib/beat';
 import { startParticles } from './lib/particles';
 import { connectStore, store } from './store';
 
@@ -35,7 +36,9 @@ async function boot() {
   const [{ mountStage }, { mountHud, showGate, showResume }] = await Promise.all([import('./stage'), import('./hud')]);
   const isAdmin = r === 'admin';
   mountStage(stageEl, isAdmin && backend.isAdmin());
+  startBeat(stageEl);
   mountHud(isAdmin);
+  import('./chat').then(({ mountChat }) => mountChat(isAdmin));
   if (isAdmin) {
     const { mountAdmin } = await import('./admin');
     mountAdmin();

@@ -26,7 +26,7 @@ export function mountSalon(root: HTMLElement) {
       <section class="medal-table">
         <div class="mt-row mt-h"><span>#</span><span>Moderador</span><span>🥇</span><span>🥈</span><span>🥉</span></div>
         ${rows.map((r, i) => `<div class="mt-row ${i < 3 && r.gold + r.silver + r.bronze ? 'top top-' + (i + 1) : ''}">
-          <span class="mt-i">${i + 1}</span><span class="mt-who">${emojiHTML(r.emojis)}<b>${esc(r.name)}</b></span>
+          <span class="mt-i">${i + 1}</span><span class="mt-who"><b>${esc(r.name)}</b>${emojiHTML(r.emojis)}</span>
           <span>${r.gold}</span><span>${r.silver}</span><span>${r.bronze}</span></div>`).join('')}
       </section>
       <h2 class="salon-h2">Ediciones</h2>
@@ -36,7 +36,7 @@ export function mountSalon(root: HTMLElement) {
           return `<article class="ed-card">
             <div class="ed-card-h"><b>#${e.number}</b><span>${esc(new Date(e.date + 'T12:00:00').toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' }))}</span></div>
             ${([1, 2, 3] as const).filter((p) => e.podium?.[p]).map((p) => `<div class="ec-row ec-${p}">
-              <span class="ec-pos">${posShort(p)}</span><span class="ec-who">${emojiHTML(e.podium![p]!.emojis)} ${esc(e.podium![p]!.name)}</span>
+              <span class="ec-pos">${posShort(p)}</span><span class="ec-who">${esc(e.podium![p]!.name)} ${emojiHTML(e.podium![p]!.emojis)}</span>
               <span class="ec-prize">${p === 1 ? '🏆 ⏱️ ' : ''}${pz[p] ? emojiHTML(pz[p]!.emoji) + ' ' + esc(pz[p]!.short) : ''}</span></div>`).join('')}
           </article>`;
         }).join('') : '<p class="muted">Todavía no hay ediciones terminadas. La historia está por escribirse.</p>'}
