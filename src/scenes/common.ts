@@ -8,7 +8,8 @@ import type { Edition, Identity, SceneSpec } from '../types';
 gsap.registerPlugin(SplitText, ScrambleTextPlugin);
 export { gsap, SplitText };
 
-export type Track = 'lobby' | 'tension' | 'triumph' | 'credits' | null;
+export type { Track } from '../lib/audio';
+import type { Track } from '../lib/audio';
 
 export interface SceneCtx {
   root: HTMLElement;

@@ -172,6 +172,11 @@ class FirebaseBackend implements Backend {
     const app = initializeApp(firebaseConfig);
     this.db = m.getDatabase(app);
     this.auth = a.getAuth(app);
+    // Sólo para pruebas locales con el emulador de Firebase (VITE_FIREBASE_EMULATOR=1 npm run build)
+    if (import.meta.env.VITE_FIREBASE_EMULATOR) {
+      m.connectDatabaseEmulator(this.db, '127.0.0.1', 9000);
+      a.connectAuthEmulator(this.auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+    }
     m.onValue(m.ref(this.db, '.info/serverTimeOffset'), (s: any) => { this.offset = s.val() || 0; });
     await new Promise<void>((resolve) => {
       a.onAuthStateChanged(this.auth, async (user: any) => {

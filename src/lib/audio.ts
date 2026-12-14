@@ -2,8 +2,10 @@
 //  Motor de audio: música y efectos sintetizados en el navegador.
 //  Cualquier cue se puede reemplazar por un archivo propio en
 //  public/audio/audio.config.json  →  { "drumroll": "mi-redoble.mp3" }
+//  Música: { "music-lobby": { "file": "x.mp3", "loop": true, "loopEnd": 60, "gain": 0.8 } }
 // ═══════════════════════════════════════════════════════════════
-type Track = 'lobby' | 'tension' | 'triumph' | 'credits' | null;
+export type Track = 'lobby' | 'tension' | 'triumph' | 'credits' | 'opening' | 'reveal' | 'reveal1' | null;
+type CueSpec = string | { file: string; loop?: boolean; loopEnd?: number; gain?: number };
 
 const mtof = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
 
@@ -15,7 +17,8 @@ class AudioEngine {
   private verb!: ConvolverNode;
   private verbSend!: GainNode;
   private noiseBuf!: AudioBuffer;
-  private custom: Record<string, string> = {};
+  private custom: Record<string, CueSpec> = {};
+  private configLoaded: Promise<void> | null = null;
   private buffers = new Map<string, AudioBuffer>();
   private track: Track = null;
   private trackGain: GainNode | null = null;
@@ -52,10 +55,9 @@ class AudioEngine {
     this.noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const nd = this.noiseBuf.getChannelData(0);
     for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-    try {
-      const r = await fetch(`${import.meta.env.BASE_URL}audio/audio.config.json`, { cache: 'no-cache' });
-      if (r.ok) this.custom = await r.json();
-    } catch { /* sin audios propios */ }
+    await this.loadConfig();
+    // pre-carga la música para que los golpes caigan a tiempo
+    Object.keys(this.custom).filter((k) => k.startsWith('music-')).forEach((k) => this.loadCustom(k));
     if (this.track) { const t = this.track; this.track = null; this.music(t); }
   }
 
@@ -75,9 +77,26 @@ class AudioEngine {
     g.cancelScheduledValues(t); g.setTargetAtTime(0.55 * amount, t, 0.08); g.setTargetAtTime(0.55, t + seconds, 0.6);
   }
 
+  /** Lee audio.config.json (se llama al arrancar, antes de armar escenas). */
+  loadConfig() {
+    this.configLoaded ??= (async () => {
+      try {
+        const r = await fetch(`${import.meta.env.BASE_URL}audio/audio.config.json`, { cache: 'no-cache' });
+        if (r.ok) this.custom = await r.json();
+      } catch { /* sin audios propios */ }
+    })();
+    return this.configLoaded;
+  }
+  /** ¿Hay un archivo propio para este cue? */
+  has(cue: string) { return !!this.custom[cue]; }
+  private spec(cue: string) {
+    const c = this.custom[cue];
+    return typeof c === 'string' ? { file: c } : c;
+  }
+
   // ─── Archivos propios ───
   private async loadCustom(cue: string): Promise<AudioBuffer | null> {
-    const file = this.custom[cue];
+    const file = this.custom[cue] && this.spec(cue).file;
     if (!file || !this.ctx) return null;
     if (this.buffers.has(file)) return this.buffers.get(file)!;
     try {
@@ -160,7 +179,11 @@ class AudioEngine {
     if (!this.ctx || this.ctx.state !== 'running') return;
     if (this.custom[cue]) {
       const buf = await this.loadCustom(cue);
-      if (buf) { const s = this.ctx.createBufferSource(); s.buffer = buf; s.connect(this.sfxBus); s.start(); return; }
+      if (buf) {
+        const s = this.ctx.createBufferSource(), g = this.ctx.createGain();
+        g.gain.value = this.spec(cue).gain ?? 1;
+        s.buffer = buf; s.connect(g).connect(this.sfxBus); s.start(); return;
+      }
     }
     const t = this.ctx.currentTime + 0.01;
     const d = opts.dur ?? 3;
@@ -227,8 +250,12 @@ class AudioEngine {
   }
 
   // ─── Música generativa ───
-  music(track: Track) {
-    if (track === this.track) return;
+  /** offset: segundos ya transcurridos (para quien entra tarde a un clip de una sola vez). */
+  /** ¿La pista es un recorte sincronizado (no se repite) con la escena? */
+  synced(track: Track) { return !!track && !!this.custom[`music-${track}`] && this.spec(`music-${track}`).loop === false; }
+
+  music(track: Track, offset = 0, restart = false) {
+    if (track === this.track && !restart) return;
     this.track = track;
     if (!this.ctx) return;
     const c = this.ctx, t = c.currentTime;
@@ -240,12 +267,25 @@ class AudioEngine {
     this.trackGain = g;
     const cue = `music-${track}`;
     if (this.custom[cue]) {
+      const sp = this.spec(cue);
+      const loop = sp.loop ?? true;
+      const t0 = c.currentTime - offset; // momento en que "empezó" el clip
+      if (!loop) g.gain.setValueAtTime(1, t); // los clips sincronizados entran sin fade
       this.loadCustom(cue).then((buf) => {
         if (!buf || this.track !== track || this.trackGain !== g) return;
-        const s = c.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(g); s.start(); this.customMusic = s;
+        const s = c.createBufferSource(), cg = c.createGain();
+        cg.gain.value = sp.gain ?? 1;
+        s.buffer = buf; s.loop = loop;
+        if (loop && sp.loopEnd) { s.loopStart = 0; s.loopEnd = Math.min(sp.loopEnd, buf.duration); }
+        const len = loop ? (sp.loopEnd ?? buf.duration) : buf.duration;
+        let off = c.currentTime - t0;
+        if (loop) off %= len; else if (off >= buf.duration) return;
+        s.connect(cg).connect(g); s.start(0, Math.max(0, off)); this.customMusic = s;
       });
       return;
     }
+    if (track === 'opening' || track === 'reveal1') { this.trackGain = g; return; } // sin archivo: silencio (la escena pone su propia música)
+    if (track === 'reveal') track = 'tension';
     this.step = 0; this.nextStep = c.currentTime + 0.1;
     this.seqTimer = window.setInterval(() => this.schedule(track, g), 30);
   }

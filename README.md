@@ -64,7 +64,7 @@ Ensayo automático (cabina + 2 espectadores, guarda capturas): ver instrucciones
 Si `apiKey` en `src/config.ts` está vacío, la app corre en **MODO LOCAL**: sin Firebase, sincroniza pestañas del mismo navegador (contraseña de admin: `modscars`). Sirve para ensayar abriendo `#/admin` en una pestaña y el escenario en otras.
 
 ## Personalizar
-- **Audio**: música y efectos se sintetizan en el navegador. Para usar tus propios MP3, ve a [`public/audio/README.md`](public/audio/README.md).
+- **Audio**: la música de fondo son recortes de "Feel It" (The Tamperer ft. Maya), uno por cada parte de la ceremonia, con los drops sincronizados a las revelaciones. Los efectos se sintetizan en el navegador. Detalles y cómo cambiarlos: [`public/audio/README.md`](public/audio/README.md).
 - **Premios**: `src/logic.ts` (`FIRST_WHEEL`, `SECOND_POOL`). Si cambias los ids, actualiza también las reglas.
 - **Efectos por participante**: `personFx` en `src/lib/particles.ts`.
 

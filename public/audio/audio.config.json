@@ -1,1 +1,9 @@
-{}
+{
+  "music-lobby": { "file": "musica-lobby.mp3", "loop": true, "loopEnd": 60, "gain": 0.75 },
+  "music-tension": { "file": "musica-tension.mp3", "loop": true, "loopEnd": 7.5, "gain": 1 },
+  "music-triumph": { "file": "musica-triunfo.mp3", "loop": true, "loopEnd": 30, "gain": 0.9 },
+  "music-opening": { "file": "musica-apertura.mp3", "loop": false, "gain": 1 },
+  "music-reveal": { "file": "musica-revelacion.mp3", "loop": false, "gain": 1 },
+  "music-reveal1": { "file": "musica-primer-lugar.mp3", "loop": false, "gain": 1 },
+  "music-credits": { "file": "musica-creditos.mp3", "loop": false, "gain": 0.9 }
+}

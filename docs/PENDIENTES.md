@@ -47,6 +47,7 @@ Todo esto se puede hacer **desde el navegador**, sin instalar nada ni usar Claud
      appId: '1:1234567890:web:abc123',
    };
    ```
+   ⚠️ Pega **solo los valores** dentro de `export const firebaseConfig = { … }`. Firebase también te muestra líneas como `import { initializeApp } …` y `const app = initializeApp(…)`: **esas no van**, porque rompen la publicación. *(Ya está hecho y corregido; esto es por si algún día cambias de proyecto.)*
    ⚠️ Asegúrate de que **`databaseURL`** esté. A veces Firebase no lo incluye en el bloque: cópialo de la parte de arriba de la página de Realtime Database.
 3. **Commit changes** directo a `main`. GitHub publica solo en ≈1 min (pestaña Actions).
 
@@ -56,7 +57,9 @@ Estos valores **no son secretos**: la seguridad está en las reglas y en la cont
 1. PC 1: `https://justrab.github.io/the-modscars/#/admin` → contraseña del Paso 2.5. La primera vez carga sola los 10 participantes.
 2. PC 2 / celular: `https://justrab.github.io/the-modscars/` → elige un nombre.
 3. En la cabina: **Edición → + Nueva edición** → pon lugares (mismo número = empate) → **📡 Abrir pre-show** → **▶ Iniciar ceremonia**.
-4. Revisa: que se vea igual en ambas, que **suene** (sube el volumen) y que el 2do lugar pueda elegir desde su PC.
+4. Revisa: que se vea igual en ambas, que **suene la canción** (sube el volumen; el navegador solo deja sonar audio después del primer clic en la página) y que el 2do lugar pueda elegir desde su PC.
+   - El drop de la canción debe caer justo cuando aparece cada nombre (3ro, 2do y 1ro) y cuando sale el logo en la apertura.
+   - Prueba pausar con **Espacio** durante una revelación: la canción se calla y al reanudar vuelve sincronizada.
 5. Al terminar, en **Historial** puedes eliminar la edición de prueba para que no cuente en el medallero.
 
 ## Atajos de la cabina
@@ -67,5 +70,5 @@ Estos valores **no son secretos**: la seguridad está en las reglas y en la cont
 | C | Mostrar / ocultar cabina |
 
 ## Ideas para después (no hechas)
-- Reemplazar sonidos sintetizados por MP3 propios → [`public/audio/README.md`](../public/audio/README.md).
+- Cambiar la canción o los efectos por MP3 propios → [`public/audio/README.md`](../public/audio/README.md).
 - Efectos de entrada personalizados para participantes nuevos (hoy usan uno genérico, configurable en la pestaña Participantes).

@@ -5,6 +5,7 @@ import '@fontsource/chakra-petch/400.css';
 import '@fontsource/chakra-petch/600.css';
 import './style.css';
 import { backend } from './backend';
+import { audio } from './lib/audio';
 import { startBackground } from './lib/background';
 import { startParticles } from './lib/particles';
 import { connectStore, store } from './store';
@@ -23,6 +24,7 @@ async function boot() {
     return;
   }
   connectStore();
+  await audio.loadConfig();
   const r = route();
   document.body.dataset.route = r;
   if (r === 'salon') {

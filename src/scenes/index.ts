@@ -113,7 +113,8 @@ function openingScene(c: SceneCtx): Scene {
   const ednum = el(wrap, 'div', 'ed-tag big', '');
   const date = el(wrap, 'div', 'ed-date', fmtDate(ed.date));
 
-  mus(s, 0, null);
+  const song = audio.has('music-opening');
+  mus(s, 0, song ? 'opening' : null);
   palette(s, 0, ...PAL.void, 0.2);
   lights(s, 0, { dim: 0.92, energy: 0.2, lasers: 0, focus: 0 }, 0.4);
   sfx(s, 0.3, 'riser', { dur: 3 });
@@ -123,7 +124,7 @@ function openingScene(c: SceneCtx): Scene {
   // golpe
   sfx(s, 3.3, 'impact');
   flash(s, 3.3, 1);
-  mus(s, 3.3, 'triumph');
+  if (!song) mus(s, 3.3, 'triumph');
   palette(s, 3.3, ...PAL.night, 0.6);
   lights(s, 3.3, { dim: 0, energy: 1, focus: 0.2 }, 0.3);
   show(s, 3.3, the, { opacity: 0, y: -40 }, 0.6);
@@ -260,7 +261,8 @@ function revealScene(c: SceneCtx, spec: Extract<SceneSpec, { type: 'reveal' }>):
       <div class="stamp">🏆 TROFEO MODSCAR</div>
       <div class="stamp">⏱️ +15 MIN DE BREAK</div>`);
     const next = el(wrap, 'div', 'reveal-next', '…y todavía falta la ruleta 🎰');
-    mus(s, 0, null);
+    const song = audio.has('music-reveal1');
+    mus(s, 0, song ? 'reveal1' : null);
     lights(s, 0, { dim: 1, energy: 0.2, lasers: 0, focus: 1 }, 1);
     palette(s, 0, ...PAL.gold, 0.5);
     show(s, 1, intro, { opacity: 0, letterSpacing: '0.6em' }, 2);
@@ -279,7 +281,7 @@ function revealScene(c: SceneCtx, spec: Extract<SceneSpec, { type: 'reveal' }>):
     act(s, T, () => { slot.innerHTML = emojiHTML(p.emojis); });
     sfx(s, T, 'boom'); sfx(s, T + 0.05, 'fanfare'); sfx(s, T + 0.5, 'applause', { dur: 5 });
     flash(s, T, 1.2);
-    mus(s, T + 2, 'triumph');
+    if (!song) mus(s, T + 2, 'triumph');
     lights(s, T, { dim: 0, energy: 1, lasers: 1, focus: 0.6 }, 0.4);
     s.tl.to(slot, { scale: 1.1, duration: 0.6, ease: 'back.out(3)' }, T);
     s.tl.fromTo(statue, { opacity: 0, y: 260 }, { opacity: 1, y: 0, duration: 1.6, ease: 'expo.out' }, T + 0.2);
@@ -307,7 +309,8 @@ function revealScene(c: SceneCtx, spec: Extract<SceneSpec, { type: 'reveal' }>):
   const slot = el(wrap, 'div', 'reveal-slot');
   const name = el(wrap, 'div', 'reveal-name', '');
   const next = el(wrap, 'div', 'reveal-next', spec.pos === 2 ? 'Ahora elegirá su premio 🎁' : 'Su premio lo decidirá la ruleta 🎰');
-  mus(s, 0, 'tension');
+  const song = audio.has('music-reveal');
+  mus(s, 0, song ? 'reveal' : 'tension');
   palette(s, 0, ...(spec.pos === 2 ? PAL.silver : PAL.bronze), 1);
   lights(s, 0, { dim: 0.55, energy: 0.4, lasers: 0.2, focus: 1 }, 1);
   sfx(s, 0.2, 'sting', { pitch: spec.pos === 2 ? 2 : 0 });
@@ -321,7 +324,7 @@ function revealScene(c: SceneCtx, spec: Extract<SceneSpec, { type: 'reveal' }>):
   const T = 5.3;
   act(s, T, () => { slot.innerHTML = emojiHTML(p.emojis); });
   sfx(s, T, 'impact'); sfx(s, T, 'crash'); sfx(s, T + 0.3, 'applause', { dur: 3.5 });
-  duck(s, T, 0.3, 4);
+  if (!song) duck(s, T, 0.3, 4);
   flash(s, T, 0.9);
   lights(s, T, { dim: 0, energy: 0.85, lasers: 0.8, focus: 0.5 }, 0.4);
   s.tl.fromTo(slot, { scale: 0.6 }, { scale: 1.08, duration: 0.7, ease: 'back.out(4)' }, T);

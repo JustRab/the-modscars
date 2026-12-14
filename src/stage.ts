@@ -2,7 +2,7 @@ import { backend } from './backend';
 import { audio } from './lib/audio';
 import { buildShow, snap } from './logic';
 import { buildScene, durationOf } from './scenes';
-import { gsap, type Scene } from './scenes/common';
+import { gsap, type Scene, type Track } from './scenes/common';
 import { store } from './store';
 import type { Edition, SceneSpec, ShowState } from './types';
 
@@ -59,16 +59,25 @@ function rebuild(key: string) {
   current = { key, scene, root, local0: performance.now(), timed };
   const t = timed && show ? elapsedOf(show) : 0;
   // música que debería estar sonando en este punto
-  const m = [...scene.music].reverse().find(([mt]) => mt <= t + 0.01);
-  if (m) audio.music(m[1]);
+  const m = cueAt(scene, t);
+  if (m) audio.music(m[1], Math.max(0, t - m[0]), audio.synced(m[1]));
   scene.tl.seek(t, true);
   if (!(show?.paused && timed)) scene.tl.play();
+}
+
+function cueAt(scene: { music: [number, Track][] }, t: number) {
+  return [...scene.music].reverse().find(([mt]) => mt <= t + 0.01);
 }
 
 function align() {
   if (!current || !current.timed || !store.show) return;
   const show = store.show, tl = current.scene.tl;
   const want = elapsedOf(show);
+  // la música sigue a la escena aunque un salto de tiempo se brinque su cue;
+  // los recortes de la canción se callan en pausa y al reanudar vuelven a
+  // entrar en el punto exacto
+  const m = cueAt(current.scene, want);
+  if (m) audio.music(show.paused && audio.synced(m[1]) ? null : m[1], Math.max(0, want - m[0]));
   if (show.paused) { tl.pause(); if (Math.abs(tl.time() - want) > 0.05) tl.seek(want, true); return; }
   if (tl.paused()) tl.play();
   if (Math.abs(tl.time() - want) > 0.35 && want < tl.duration() + 1) tl.seek(want, true);
